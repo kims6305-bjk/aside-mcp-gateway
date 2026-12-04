@@ -8,7 +8,7 @@ Security model: [docs/SECURITY.md](docs/SECURITY.md); agent usage: [SKILL.md](SK
 
 - Korean version: [README.md](README.md)
 - Third-party setup: [QUICKSTART.md](QUICKSTART.md)
-- License: MIT ([LICENSE](LICENSE))
+- License: source-available, non-commercial ([LICENSE](LICENSE), [NOTICE](NOTICE))
 
 > This project is an **original gateway** wrapping the official `aside mcp`
 > feature of the Aside AI browser (AT YOUR SIDE INC). The gateway code, safety

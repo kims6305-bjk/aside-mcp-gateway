@@ -1,5 +1,7 @@
 # aside-mcp-gateway
 
+> **EN:** Share one logged-in Aside browser with many AI agents over MCP — with a human approval gate the agent can't approve itself.
+
 공식 `aside mcp`(stdio) 위에 얹는 **상주형 MCP 게이트웨이**.
 Aside AI 브라우저를 Tailscale/VPN 안의 여러 AI 클라이언트(Claude Code·데스크톱, ChatGPT, 개인 에이전트·봇)가 **하나의 브라우저를 공유**해 쓸 수 있게 해준다.
 보안 모델은 [docs/SECURITY.md](docs/SECURITY.md), 에이전트용 사용법은 [SKILL.md](SKILL.md) (스킬 이름: `aside-browser` — Claude Code·Codex 등 SKILL.md를 읽는 에이전트에 그대로 넣으면 된다).

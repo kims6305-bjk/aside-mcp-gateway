@@ -195,3 +195,9 @@ sequenceDiagram
 - 2026-10-20 **자기승인 구멍 수정**: 승인 코드는 사용자 텔레그램 DM으로만 전송,
   fail-closed, approver 역할 분리, 비밀 경로 패턴 분류
 - 2026-10-20 공개 패키지화: MIT 라이선스, 영문 README, QUICKSTART, Telegram 설정 config화
+
+## Glama
+
+[![aside-mcp-gateway MCP server](https://glama.ai/mcp/servers/kims6305-bjk/aside-mcp-gateway/badges/card.svg)](https://glama.ai/mcp/servers/kims6305-bjk/aside-mcp-gateway)
+
+This server is listed on [Glama](https://glama.ai/mcp/servers/kims6305-bjk/aside-mcp-gateway). There you can browse its tools, check its quality score, and try it online with [MCP Inspector](https://glama.ai/mcp/inspector) before installing.

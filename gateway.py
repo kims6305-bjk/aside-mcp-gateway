@@ -556,33 +556,76 @@ def run_job(job_id):
             f"- job_id: {job_id}\n- result: {first_text or job.get('error', '')}")
 
 
+_JOB_ID = {"type": "string",
+           "description": "10-character hex job id returned by aside_job_start. "
+                          "Jobs live in gateway memory and are lost on restart."}
+
+
+def _ann(title, read_only, destructive, idempotent, open_world):
+    return {"title": title, "readOnlyHint": read_only, "destructiveHint": destructive,
+            "idempotentHint": idempotent, "openWorldHint": open_world}
+
+
 GATEWAY_TOOLS = [
     {"name": "aside_job_start",
-     "description": "Start a long browser task as an async job on a dedicated "
-                    "Aside session. Returns immediately with a job_id. "
-                    "Optional notify=true sends a Telegram notification on completion.",
+     "title": "Start async browser job",
+     "description": "Run Aside repl JavaScript as a background job in a fresh, dedicated "
+                    "Aside session and return {job_id, status:'running', title} immediately; "
+                    "poll aside_job_status, then read output with aside_job_result. "
+                    "Denylisted URLs and code the gate classifies as destructive are refused "
+                    "with isError (jobs have no approval path, and this version classifies all "
+                    "arbitrary JavaScript as destructive) - use repl with its _approval_id flow "
+                    "for gated actions. On finish, if notify is on, it writes an outbox file and "
+                    "best-effort opens a GitHub issue on the configured bridge repo.",
      "inputSchema": {"type": "object",
-                     "properties": {"title": {"type": "string"},
-                                    "code": {"type": "string"},
-                                    "notify": {"type": "boolean"}},
-                     "required": ["title", "code"]}},
+                     "properties": {
+                         "title": {"type": "string",
+                                   "description": "Short human-readable label used in status, "
+                                                  "audit log and notifications."},
+                         "code": {"type": "string",
+                                  "description": "JavaScript for the Aside repl (same dialect "
+                                                 "as the repl tool's code argument)."},
+                         "notify": {"type": "boolean",
+                                    "description": "Send a completion notification. Default: "
+                                                   "config notify.job_notify_default (true if unset)."}},
+                     "required": ["title", "code"]},
+     "annotations": _ann("Start async browser job", False, False, False, True)},
     {"name": "aside_job_status",
-     "description": "Check an async job's status.",
+     "title": "Get async job status",
+     "description": "Return JSON {job_id, status: running|done|error, title, elapsed_sec, "
+                    "error} for a job started with aside_job_start; isError with "
+                    "'unknown job_id' if not found. Read-only; poll until status is not "
+                    "'running', then call aside_job_result.",
      "inputSchema": {"type": "object",
-                     "properties": {"job_id": {"type": "string"}},
-                     "required": ["job_id"]}},
+                     "properties": {"job_id": _JOB_ID},
+                     "required": ["job_id"]},
+     "annotations": _ann("Get async job status", True, False, True, False)},
     {"name": "aside_job_result",
-     "description": "Fetch an async job's result content blocks.",
+     "title": "Get async job result",
+     "description": "Return a finished job's output: the repl result content blocks "
+                    "(text/image) when done, the text 'still running' while running, or "
+                    "isError with the job error. Read-only and repeatable; check progress "
+                    "cheaply with aside_job_status instead.",
      "inputSchema": {"type": "object",
-                     "properties": {"job_id": {"type": "string"}},
-                     "required": ["job_id"]}},
+                     "properties": {"job_id": _JOB_ID},
+                     "required": ["job_id"]},
+     "annotations": _ann("Get async job result", True, False, True, False)},
     {"name": "aside_preview_latest",
-     "description": "Return the most recent screenshot any gateway session "
-                    "produced (image block + age/client metadata).",
-     "inputSchema": {"type": "object", "properties": {}}},
+     "title": "Latest browser screenshot",
+     "description": "Return the most recent screenshot cached from any repl call or job "
+                    "on this gateway (any session, any client) as a text line with its age "
+                    "and client plus an image block; returns text 'no screenshot captured "
+                    "yet' if none. Read-only; takes no new screenshot - capture one via repl.",
+     "inputSchema": {"type": "object", "properties": {}},
+     "annotations": _ann("Latest browser screenshot", True, False, True, False)},
     {"name": "browser_list_tabs",
-     "description": "Read-only: list currently open Aside browser tabs.",
-     "inputSchema": {"type": "object", "properties": {}}},
+     "title": "List browser tabs",
+     "description": "List the open Aside browser tabs by running a fixed, gateway-owned "
+                    "listBrowserTabs() snippet in your session (no approval needed); returns "
+                    "the repl result with the tabs as JSON text. Read-only - use repl to "
+                    "open, switch or close tabs.",
+     "inputSchema": {"type": "object", "properties": {}},
+     "annotations": _ann("List browser tabs", True, False, True, False)},
 ]
 GATEWAY_TOOL_NAMES = {t["name"] for t in GATEWAY_TOOLS}
 

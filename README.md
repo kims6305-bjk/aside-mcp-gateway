@@ -8,7 +8,7 @@ Aside AI 브라우저를 Tailscale/VPN 안의 여러 AI 클라이언트(Claude C
 
 - English version: [README.en.md](README.en.md)
 - Third-party setup: [QUICKSTART.md](QUICKSTART.md)
-- License: 소스 공개·비상업 ([LICENSE](LICENSE), [NOTICE](NOTICE))
+- License: AGPL-3.0 ([LICENSE](LICENSE), [NOTICE](NOTICE))
 
 > 이 프로젝트는 Aside 회사(AT YOUR SIDE INC)의 공식 CLI 기능인 `aside mcp`를 감싸는
 > **오리지널 게이트웨이**다. 게이트웨이 코드·안전 게이트·스킬·테스트·문서는 전부 이 레포에서

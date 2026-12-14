@@ -2,6 +2,10 @@
 
 > **EN:** Share one logged-in Aside browser with many AI agents over MCP — with a human approval gate the agent can't approve itself.
 
+> **TL;DR** — 무엇: 공식 `aside mcp`(stdio)를 상주형 HTTP MCP 서버로 감싸, 로그인된 Aside 브라우저 하나를 여러 AI 클라이언트(Claude Code, ChatGPT, 개인 봇 등)가 클라이언트별 Bearer 토큰으로 나눠 쓰게 하는 게이트웨이.
+> 대상: Aside 계정이 있고, Tailscale/VPN 같은 사설망 안에서 에이전트에게 실제 로그인된 브라우저를 맡기려는 사람.
+> 핵심: 모든 `repl` 코드는 사용자 텔레그램 DM으로만 가는 1회용 승인 코드 없이는 실행되지 않으므로, 요청한 에이전트가 스스로 승인할 수 없다.
+
 공식 `aside mcp`(stdio) 위에 얹는 **상주형 MCP 게이트웨이**.
 Aside AI 브라우저를 Tailscale/VPN 안의 여러 AI 클라이언트(Claude Code·데스크톱, ChatGPT, 개인 에이전트·봇)가 **하나의 브라우저를 공유**해 쓸 수 있게 해준다.
 보안 모델은 [docs/SECURITY.md](docs/SECURITY.md), 에이전트용 사용법은 [SKILL.md](SKILL.md) (스킬 이름: `aside-browser` — Claude Code·Codex 등 SKILL.md를 읽는 에이전트에 그대로 넣으면 된다).
@@ -201,3 +205,14 @@ sequenceDiagram
 [![aside-mcp-gateway MCP server](https://glama.ai/mcp/servers/kims6305-bjk/aside-mcp-gateway/badges/card.svg)](https://glama.ai/mcp/servers/kims6305-bjk/aside-mcp-gateway)
 
 This server is listed on [Glama](https://glama.ai/mcp/servers/kims6305-bjk/aside-mcp-gateway). There you can browse its tools, check its quality score, and try it online with [MCP Inspector](https://glama.ai/mcp/inspector) before installing.
+
+## FAQ
+
+### 여러 AI 에이전트가 로그인된 브라우저 하나를 같이 쓰게 하려면?
+Aside가 깔린 머신에서 `gateway.py`를 띄우고 클라이언트마다 `tokens.json`에 토큰을 발급한 뒤, `http://<host>:11441/mcp`를 HTTP MCP 서버로 등록하면 된다. 명명 세션(`X-Aside-Session`)을 쓰면 재연결해도 같은 브라우저 세션·JS 스코프가 이어진다.
+
+### 에이전트가 멋대로 결제·발송하지 않나?
+모든 `repl` 호출은 멈추고 승인 요청이 되며, 6자리 코드는 사용자 텔레그램 DM으로만 간다. 사용자가 approver 토큰으로 `scripts/approve.py <코드>`를 실행해야 한 번 실행되고, 무시하면 실행되지 않는다.
+
+### 인터넷에 직접 열어도 되나?
+안 된다. 기본 바인딩은 사설망 IP이며, 반드시 Tailscale/VPN 같은 사설망 뒤에 둬야 한다.

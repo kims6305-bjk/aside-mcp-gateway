@@ -1,0 +1,314 @@
+{
+  "title": "One logged-in browser, many AIs",
+  "tagline": "Many AIs share one logged-in browser; a person approves the code they run",
+  "lang": "en",
+  "zones": [
+    {
+      "id": "ask",
+      "name": "Ask and approve"
+    },
+    {
+      "id": "check",
+      "name": "Checkpoint"
+    },
+    {
+      "id": "work",
+      "name": "Where work happens"
+    },
+    {
+      "id": "out",
+      "name": "Outside"
+    }
+  ],
+  "parts": [
+    {
+      "id": "agent",
+      "zone": "ask",
+      "name": "Requester",
+      "does": "An AI agent, or the bundled command tool, asks for browser work",
+      "paths": [
+        "scripts/gateway_client.py"
+      ],
+      "outside": false
+    },
+    {
+      "id": "phone",
+      "zone": "ask",
+      "name": "Your messenger",
+      "does": "Shows the approval number to the person only",
+      "paths": [],
+      "outside": true
+    },
+    {
+      "id": "approver",
+      "zone": "ask",
+      "name": "Approve command",
+      "does": "A person enters the number to allow the run",
+      "paths": [
+        "scripts/approve.py"
+      ],
+      "outside": false
+    },
+    {
+      "id": "gate",
+      "zone": "check",
+      "name": "Front desk and gate",
+      "does": "Checks the access token and holds submitted code until it is approved",
+      "paths": [
+        "gateway.py"
+      ],
+      "outside": false
+    },
+    {
+      "id": "settings",
+      "zone": "check",
+      "name": "Settings",
+      "does": "Sets the token file, blocked addresses and how long approval lasts",
+      "paths": [
+        "config.example.json"
+      ],
+      "outside": false
+    },
+    {
+      "id": "view",
+      "zone": "work",
+      "name": "View-only tools",
+      "does": "Show open tabs and screenshots without approval",
+      "paths": [
+        "gateway.py"
+      ],
+      "outside": false
+    },
+    {
+      "id": "session",
+      "zone": "work",
+      "name": "Browser connection",
+      "does": "Starts one helper program per connection and passes code to it",
+      "paths": [
+        "gateway.py"
+      ],
+      "outside": false
+    },
+    {
+      "id": "log",
+      "zone": "work",
+      "name": "Logbook",
+      "does": "Keeps who asked for what and how it was judged",
+      "paths": [
+        "gateway.py"
+      ],
+      "outside": false
+    },
+    {
+      "id": "aside",
+      "zone": "out",
+      "name": "Aside browser",
+      "does": "Runs the code in the browser the user is logged in to",
+      "paths": [],
+      "outside": true
+    }
+  ],
+  "links": [
+    {
+      "from": "agent",
+      "to": "gate",
+      "says": "asks for work",
+      "proof": {
+        "path": "scripts/gateway_client.py",
+        "quote": "with urllib.request.urlopen(req, timeout=200) as r:"
+      }
+    },
+    {
+      "from": "gate",
+      "to": "phone",
+      "says": "sends approval number",
+      "proof": {
+        "path": "gateway.py",
+        "quote": "with urllib.request.urlopen(url, data=data, timeout=20) as r:"
+      }
+    },
+    {
+      "from": "phone",
+      "to": "approver",
+      "says": "person types number",
+      "proof": {
+        "path": "scripts/approve.py",
+        "quote": "code = sys.argv[1].strip()"
+      }
+    },
+    {
+      "from": "approver",
+      "to": "gate",
+      "says": "submits number",
+      "proof": {
+        "path": "scripts/approve.py",
+        "quote": "if call(\"/approve\", {\"approval_id\": p[\"id\"], \"code\": code})[0] == 200:"
+      }
+    },
+    {
+      "from": "gate",
+      "to": "settings",
+      "says": "looks up token",
+      "proof": {
+        "path": "gateway.py",
+        "quote": "info = load_clients().get(token)"
+      }
+    },
+    {
+      "from": "gate",
+      "to": "session",
+      "says": "passes approved code",
+      "proof": {
+        "path": "gateway.py",
+        "quote": "resp = child.request(fwd)"
+      }
+    },
+    {
+      "from": "gate",
+      "to": "view",
+      "says": "passes view requests",
+      "proof": {
+        "path": "gateway.py",
+        "quote": "\"result\": self._gateway_tool(client, child, tname, args)}"
+      }
+    },
+    {
+      "from": "gate",
+      "to": "log",
+      "says": "logs the decision",
+      "proof": {
+        "path": "gateway.py",
+        "quote": "audit({\"event\": \"gate_classified\", \"client\": cname, \"title\": title,"
+      }
+    },
+    {
+      "from": "view",
+      "to": "session",
+      "says": "asks for a screenshot",
+      "proof": {
+        "path": "gateway.py",
+        "quote": "resp = child.call_repl(\"mjpeg-frame\", MJPEG_SHOT_CODE, rid=4242)"
+      }
+    },
+    {
+      "from": "session",
+      "to": "view",
+      "says": "keeps the screenshot",
+      "proof": {
+        "path": "gateway.py",
+        "quote": "cache_preview(cname, (resp or {}).get(\"result\"))"
+      }
+    },
+    {
+      "from": "session",
+      "to": "log",
+      "says": "saves error output",
+      "proof": {
+        "path": "gateway.py",
+        "quote": "stderr=open(os.path.join(LOG_DIR, \"aside-mcp-stderr.log\"), \"ab\"),"
+      }
+    },
+    {
+      "from": "session",
+      "to": "aside",
+      "says": "hands over code",
+      "proof": {
+        "path": "gateway.py",
+        "quote": "self.proc.stdin.write((json.dumps(obj) + \"\\n\").encode())"
+      }
+    }
+  ],
+  "stories": [
+    {
+      "name": "Run with approval",
+      "beats": [
+        {
+          "part": "agent",
+          "text": "An AI sends code to run in the browser"
+        },
+        {
+          "part": "gate",
+          "text": "The code is held, and the AI is told only that approval is needed"
+        },
+        {
+          "part": "phone",
+          "text": "The six-digit number goes only to the person's messenger"
+        },
+        {
+          "part": "approver",
+          "text": "The person reviews it and enters the number to allow it"
+        },
+        {
+          "part": "gate",
+          "text": "The AI sends the same request again, and it is matched to the approval"
+        },
+        {
+          "part": "session",
+          "text": "The code goes to the browser, runs once, and the result goes back"
+        }
+      ]
+    },
+    {
+      "name": "Connect and resume",
+      "beats": [
+        {
+          "part": "agent",
+          "text": "It shows its token and opens a connection, which can have a name"
+        },
+        {
+          "part": "gate",
+          "text": "If the token is not on the list, it is turned away"
+        },
+        {
+          "part": "session",
+          "text": "A live connection with the same name is reused; otherwise a new one starts"
+        },
+        {
+          "part": "aside",
+          "text": "The logged-in browser is ready for work"
+        }
+      ]
+    },
+    {
+      "name": "See open tabs",
+      "beats": [
+        {
+          "part": "agent",
+          "text": "It asks for the list of open tabs"
+        },
+        {
+          "part": "gate",
+          "text": "This is a fixed view-only tool, so it passes without approval"
+        },
+        {
+          "part": "view",
+          "text": "It asks for the tabs using code fixed in advance"
+        },
+        {
+          "part": "session",
+          "text": "The list comes back from the browser"
+        }
+      ]
+    }
+  ],
+  "built": {
+    "files": {
+      "config.example.json": {
+        "at": "config.example.json",
+        "id": "52985b335b09ebbafd6fc01342ad00b59edfd778"
+      },
+      "gateway.py": {
+        "at": "gateway.py",
+        "id": "db5729717fbb7290c2d737d0740d2b4ceb13ef78"
+      },
+      "scripts/approve.py": {
+        "at": "scripts/approve.py",
+        "id": "0d3331e39ac7d34144fff4c3a44bc53cb96ac351"
+      },
+      "scripts/gateway_client.py": {
+        "at": "scripts/gateway_client.py",
+        "id": "9fb9309405b332503fa7bd156f5a384b26050587"
+      }
+    }
+  }
+}

@@ -1,0 +1,314 @@
+{
+  "title": "로그인된 브라우저, 여러 AI가 같이 쓰기",
+  "tagline": "로그인된 브라우저를 여러 AI가 쓰되, 코드는 사람이 허락해야 실행됩니다",
+  "lang": "ko",
+  "zones": [
+    {
+      "id": "ask",
+      "name": "요청과 허락"
+    },
+    {
+      "id": "check",
+      "name": "확인하는 곳"
+    },
+    {
+      "id": "work",
+      "name": "실제로 하는 곳"
+    },
+    {
+      "id": "out",
+      "name": "바깥"
+    }
+  ],
+  "parts": [
+    {
+      "id": "agent",
+      "zone": "ask",
+      "name": "요청 보내는 쪽",
+      "does": "AI 에이전트나 딸린 명령 도구가 브라우저 일을 부탁한다",
+      "paths": [
+        "scripts/gateway_client.py"
+      ],
+      "outside": false
+    },
+    {
+      "id": "phone",
+      "zone": "ask",
+      "name": "내 메신저",
+      "does": "승인 번호를 사람에게만 알려 준다",
+      "paths": [],
+      "outside": true
+    },
+    {
+      "id": "approver",
+      "zone": "ask",
+      "name": "승인 명령",
+      "does": "사람이 받은 번호를 넣어 실행을 허락한다",
+      "paths": [
+        "scripts/approve.py"
+      ],
+      "outside": false
+    },
+    {
+      "id": "gate",
+      "zone": "check",
+      "name": "접수와 승인",
+      "does": "출입증을 확인하고, 받은 코드를 허락 전까지 멈춰 둔다",
+      "paths": [
+        "gateway.py"
+      ],
+      "outside": false
+    },
+    {
+      "id": "settings",
+      "zone": "check",
+      "name": "설정",
+      "does": "출입증 파일 위치, 금지 주소, 승인 시간을 정한다",
+      "paths": [
+        "config.example.json"
+      ],
+      "outside": false
+    },
+    {
+      "id": "view",
+      "zone": "work",
+      "name": "보기 전용 도구",
+      "does": "열린 탭 목록과 화면을 승인 없이 보여 준다",
+      "paths": [
+        "gateway.py"
+      ],
+      "outside": false
+    },
+    {
+      "id": "session",
+      "zone": "work",
+      "name": "브라우저 연결",
+      "does": "연결마다 전용 프로그램을 하나씩 켜고 코드를 넘긴다",
+      "paths": [
+        "gateway.py"
+      ],
+      "outside": false
+    },
+    {
+      "id": "log",
+      "zone": "work",
+      "name": "기록장",
+      "does": "누가 무엇을 요청했고 어떻게 판단했는지 남긴다",
+      "paths": [
+        "gateway.py"
+      ],
+      "outside": false
+    },
+    {
+      "id": "aside",
+      "zone": "out",
+      "name": "Aside 브라우저",
+      "does": "사용자가 로그인해 둔 브라우저에서 코드를 실행한다",
+      "paths": [],
+      "outside": true
+    }
+  ],
+  "links": [
+    {
+      "from": "agent",
+      "to": "gate",
+      "says": "작업 요청",
+      "proof": {
+        "path": "scripts/gateway_client.py",
+        "quote": "with urllib.request.urlopen(req, timeout=200) as r:"
+      }
+    },
+    {
+      "from": "gate",
+      "to": "phone",
+      "says": "승인 번호 보냄",
+      "proof": {
+        "path": "gateway.py",
+        "quote": "with urllib.request.urlopen(url, data=data, timeout=20) as r:"
+      }
+    },
+    {
+      "from": "phone",
+      "to": "approver",
+      "says": "사람이 번호 입력",
+      "proof": {
+        "path": "scripts/approve.py",
+        "quote": "code = sys.argv[1].strip()"
+      }
+    },
+    {
+      "from": "approver",
+      "to": "gate",
+      "says": "번호 제출",
+      "proof": {
+        "path": "scripts/approve.py",
+        "quote": "if call(\"/approve\", {\"approval_id\": p[\"id\"], \"code\": code})[0] == 200:"
+      }
+    },
+    {
+      "from": "gate",
+      "to": "settings",
+      "says": "출입증 대조",
+      "proof": {
+        "path": "gateway.py",
+        "quote": "info = load_clients().get(token)"
+      }
+    },
+    {
+      "from": "gate",
+      "to": "session",
+      "says": "허락된 코드 전달",
+      "proof": {
+        "path": "gateway.py",
+        "quote": "resp = child.request(fwd)"
+      }
+    },
+    {
+      "from": "gate",
+      "to": "view",
+      "says": "보기 요청 전달",
+      "proof": {
+        "path": "gateway.py",
+        "quote": "\"result\": self._gateway_tool(client, child, tname, args)}"
+      }
+    },
+    {
+      "from": "gate",
+      "to": "log",
+      "says": "판단 기록",
+      "proof": {
+        "path": "gateway.py",
+        "quote": "audit({\"event\": \"gate_classified\", \"client\": cname, \"title\": title,"
+      }
+    },
+    {
+      "from": "view",
+      "to": "session",
+      "says": "화면 찍기 부탁",
+      "proof": {
+        "path": "gateway.py",
+        "quote": "resp = child.call_repl(\"mjpeg-frame\", MJPEG_SHOT_CODE, rid=4242)"
+      }
+    },
+    {
+      "from": "session",
+      "to": "view",
+      "says": "받은 화면 보관",
+      "proof": {
+        "path": "gateway.py",
+        "quote": "cache_preview(cname, (resp or {}).get(\"result\"))"
+      }
+    },
+    {
+      "from": "session",
+      "to": "log",
+      "says": "오류 출력 저장",
+      "proof": {
+        "path": "gateway.py",
+        "quote": "stderr=open(os.path.join(LOG_DIR, \"aside-mcp-stderr.log\"), \"ab\"),"
+      }
+    },
+    {
+      "from": "session",
+      "to": "aside",
+      "says": "코드 넘김",
+      "proof": {
+        "path": "gateway.py",
+        "quote": "self.proc.stdin.write((json.dumps(obj) + \"\\n\").encode())"
+      }
+    }
+  ],
+  "stories": [
+    {
+      "name": "허락받고 실행하기",
+      "beats": [
+        {
+          "part": "agent",
+          "text": "AI가 브라우저에서 돌릴 코드를 보낸다"
+        },
+        {
+          "part": "gate",
+          "text": "코드를 멈춰 두고 AI에게는 승인이 필요하다고만 답한다"
+        },
+        {
+          "part": "phone",
+          "text": "여섯 자리 승인 번호는 사람의 메신저로만 간다"
+        },
+        {
+          "part": "approver",
+          "text": "사람이 내용을 보고 번호를 넣어 허락한다"
+        },
+        {
+          "part": "gate",
+          "text": "AI가 같은 요청을 다시 보내면 허락된 코드인지 맞춰 본다"
+        },
+        {
+          "part": "session",
+          "text": "코드가 브라우저로 넘어가 한 번 실행되고 결과가 돌아간다"
+        }
+      ]
+    },
+    {
+      "name": "연결하고 이어 쓰기",
+      "beats": [
+        {
+          "part": "agent",
+          "text": "출입증을 내고 연결을 연다. 연결에 이름을 붙일 수 있다"
+        },
+        {
+          "part": "gate",
+          "text": "출입증이 목록에 없으면 받지 않는다"
+        },
+        {
+          "part": "session",
+          "text": "같은 이름의 연결이 살아 있으면 잇고, 없으면 새로 켠다"
+        },
+        {
+          "part": "aside",
+          "text": "로그인된 브라우저에서 일할 준비가 된다"
+        }
+      ]
+    },
+    {
+      "name": "열린 탭 보기",
+      "beats": [
+        {
+          "part": "agent",
+          "text": "지금 열린 탭 목록을 달라고 한다"
+        },
+        {
+          "part": "gate",
+          "text": "정해진 보기 도구라서 승인 없이 넘긴다"
+        },
+        {
+          "part": "view",
+          "text": "미리 정해 둔 코드로 탭 목록을 묻는다"
+        },
+        {
+          "part": "session",
+          "text": "브라우저에서 목록을 받아 돌려준다"
+        }
+      ]
+    }
+  ],
+  "built": {
+    "files": {
+      "config.example.json": {
+        "at": "config.example.json",
+        "id": "52985b335b09ebbafd6fc01342ad00b59edfd778"
+      },
+      "gateway.py": {
+        "at": "gateway.py",
+        "id": "db5729717fbb7290c2d737d0740d2b4ceb13ef78"
+      },
+      "scripts/approve.py": {
+        "at": "scripts/approve.py",
+        "id": "0d3331e39ac7d34144fff4c3a44bc53cb96ac351"
+      },
+      "scripts/gateway_client.py": {
+        "at": "scripts/gateway_client.py",
+        "id": "9fb9309405b332503fa7bd156f5a384b26050587"
+      }
+    }
+  }
+}

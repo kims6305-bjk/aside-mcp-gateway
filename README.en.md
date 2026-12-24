@@ -16,6 +16,15 @@ Security model: [docs/SECURITY.md](docs/SECURITY.md); agent usage: [SKILL.md](SK
 > `aside mcp` itself is Aside's official product and requires a separate
 > account/subscription.
 
+## How it works at a glance
+
+<img src="docs/tour-en/tour.gif" alt="One logged-in browser, many AIs — Many AIs share one logged-in browser; a person approves the code they run" width="960">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/tour-en/map-dark.png">
+  <img src="docs/tour-en/map-light.png" alt="One logged-in browser, many AIs — Many AIs share one logged-in browser; a person approves the code they run">
+</picture>
+
 ## What is this
 
 `aside mcp` is a subcommand of the official Aside CLI. It starts a standard
@@ -28,10 +37,10 @@ The catch: `aside mcp` is a stdio process, so it must be launched on the
 machine where Aside is installed. This gateway turns it into an **always-on
 HTTP MCP server**:
 
-- One process = one MCP session (keyed by `Mcp-Session-Id`), reaped after 30 min idle
+- One process = one MCP session (keyed by `Mcp-Session-Id`), reaped after 35 min idle (default)
 - Per-client Bearer token authentication
 - **Named sessions** (`X-Aside-Session` header): reconnect and keep the same browser session and JS scope
-- **Async jobs** (`aside_job_start/status/result`): fire a long task, collect the result later
+- **Async jobs** (`aside_job_start/status/result`): **not usable right now.** All code needs approval and jobs have no approval step yet, so start requests are refused
 - **Safety gate**: every `repl` call **needs the user's approval** to run. Pattern
   analysis only labels the reason (see Security model)
 - **Preview**: latest screenshot via the `aside_preview_latest` tool and `/preview.jpg`
@@ -51,11 +60,11 @@ operate logged-in sites without you handing over IDs and passwords. Examples:
 checking an internal dashboard, screenshotting a members-only dashboard,
 verifying carts and reservations.
 
-### 3. "Fire and forget" long browser tasks — async jobs
-Scraping, monitoring, repetitive form filling can take tens of minutes.
-`aside_job_start` runs them in a dedicated session in the background and
-notifies you on Telegram when done. The job keeps running server-side even if
-your chat session drops.
+### 3. Long browser tasks — async jobs (currently blocked)
+This was built to run long tasks such as scraping or monitoring in a dedicated
+background session. Since every piece of code now needs a person's approval,
+`aside_job_start` always refuses. Until jobs get their own approval step, use
+`repl` with approval.
 
 ### 4. Many AIs, one browser — multi-client
 Claude Code (home PC), ChatGPT (via tunnel), personal bots — different
@@ -119,8 +128,9 @@ Claude Code / Desktop / ChatGPT(tunnel) / bot
   requester; approver tokens are blocked from `/mcp` (403). An approval is bound
   to the requesting token, session and code hash, works once, and locks after
   repeated wrong codes.
-- **Session ownership**: named sessions, jobs and previews are usable and
-  deletable only by the token that created them.
+- **Session ownership**: named sessions are usable and deletable only by the token that
+  created them. **Previews are not owner-checked:** `aside_preview_latest` returns the latest
+  screenshot even if another client took it, so share the gateway only among clients you trust.
 - **Denylist**: hard-blocked URL patterns (`gate.denylist_url_patterns`).
 - **Secret paths**: read attempts whose code mentions `tokens.json`,
   `.env`, `.ssh`, `.aws`, `Keychains`, etc. also require approval (string-splitting can

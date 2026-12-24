@@ -1,5 +1,7 @@
 # aside-mcp-gateway
 
+![aside-mcp-gateway](docs/images/cover.png)
+
 > **EN:** Share one logged-in Aside browser with many AI agents over MCP — with a human approval gate the agent can't approve itself.
 
 > **TL;DR** — 무엇: 공식 `aside mcp`(stdio)를 상주형 HTTP MCP 서버로 감싸, 로그인된 Aside 브라우저 하나를 여러 AI 클라이언트(Claude Code, ChatGPT, 개인 봇 등)가 클라이언트별 Bearer 토큰으로 나눠 쓰게 하는 게이트웨이.

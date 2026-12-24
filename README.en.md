@@ -1,5 +1,7 @@
 # aside-mcp-gateway
 
+![aside-mcp-gateway](docs/images/cover.png)
+
 A **resident MCP gateway** on top of the official `aside mcp` (stdio).
 It lets multiple AI clients on a private network (Claude Code / Desktop,
 ChatGPT, personal agents and bots) **share one Aside browser**.
